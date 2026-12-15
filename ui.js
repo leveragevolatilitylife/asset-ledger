@@ -11,48 +11,42 @@ const UI = (() => {
 
   const legend = series => `<div class="legend">${series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
 
-  // type: 'stack' 堆疊面積 | 'line' 折線 | 'bar' 正負長條
-  function chart(labels, series, { type = 'line', format = wan, height = 240, width = 640 } = {}) {
-    if (!labels.length) return '<p class="muted">尚無資料</p>';
-    const W = width, L = 68, R = 8, T = 8, B = 22, H = height, n = labels.length;
-    const tops = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] || 0), 0));
-    const all = type === 'stack' ? tops : series.flatMap(s => s.values.filter(fin));
-    let max = Math.max(0, ...all), min = Math.min(0, ...all);
-    if (type === 'line') { max = Math.max(...all); min = Math.min(...all); }
-    const pad = (max - min) * .08 || Math.abs(max) * .1 || 1;
-    max += pad; if (min < 0 || type === 'line') min -= pad;
-    const x = i => type === 'bar' ? L + (i + .5) * (W - L - R) / n : L + (n === 1 ? .5 : i / (n - 1)) * (W - L - R);
-    const y = v => T + (max - v) / (max - min) * (H - T - B);
+  // 時間軸折線/面積圖:x 依日期等比例(月資料與每日資料混合也不變形)
+  // series: [{name,color,values:[...]}];opts: refs=[{value,label,color}], split=日期(畫分界線), area=true 填到 0
+  function tchart(dates, series, { format = wan, height = 240, width = 640, refs = [], split = null, area = false, min: fixMin, max: fixMax } = {}) {
+    if (!dates.length) return '<p class="muted">尚無資料</p>';
+    const W = width, L = 68, R = 10, T = 10, B = 22, H = height;
+    const t = dates.map(d => Date.parse(d + 'T00:00:00Z')), t0 = t[0], t1 = t[t.length - 1] === t0 ? t0 + 864e5 : t[t.length - 1];
+    const vals = series.flatMap(s => s.values.filter(fin)).concat(refs.map(r => r.value));
+    if (area) vals.push(0);
+    if (!vals.length) return '<p class="muted">尚無資料</p>';
+    let max = fin(fixMax) ? fixMax : Math.max(...vals), min = fin(fixMin) ? fixMin : Math.min(...vals);
+    const pad = (max - min) * .08 || Math.abs(max) * .05 || 1;
+    if (!fin(fixMax)) max += pad; if (!fin(fixMin) && !(area && min === 0)) min -= pad;
+    const x = v => L + (v - t0) / (t1 - t0) * (W - L - R), y = v => T + (max - v) / (max - min) * (H - T - B);
     let g = '';
     for (let k = 0; k <= 4; k++) {
       const v = min + (max - min) * k / 4;
       g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#171e26"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${esc(format(v).replace(/\.\d 萬/, '萬').replace(' ', ''))}</text>`;
     }
-    const step = Math.max(1, Math.ceil(n / 6));
-    labels.forEach((l, i) => { if ((n - 1 - i) % step === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${esc(l.slice(2))}</text>`; });
-    if (type === 'stack') {
-      let base = labels.map(() => 0);
-      series.forEach(s => {
-        const next = base.map((b, i) => b + (s.values[i] || 0));
-        const pts = next.map((v, i) => `${x(i)},${y(v)}`).concat(base.map((v, i) => `${x(i)},${y(v)}`).reverse());
-        g += `<polygon points="${pts.join(' ')}" fill="${s.color}" fill-opacity=".75"/>`;
-        base = next;
-      });
-    } else if (type === 'bar') {
-      const bw = Math.min(24, (W - L - R) / n * .7);
-      series[0].values.forEach((v, i) => { if (fin(v)) g += `<rect x="${x(i) - bw / 2}" y="${Math.min(y(v), y(0))}" width="${bw}" height="${Math.abs(y(v) - y(0))}" fill="${v >= 0 ? 'var(--up)' : 'var(--down)'}"/>`; });
-    } else {
-      series.forEach(s => {
-        let d = '', pen = false;
-        s.values.forEach((v, i) => { if (fin(v)) { d += `${pen ? 'L' : 'M'}${x(i)},${y(v)}`; pen = true; } else pen = false; });
-        g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
-        if (n === 1) g += `<circle cx="${x(0)}" cy="${y(s.values[0])}" r="3" fill="${s.color}"/>`;
-      });
+    const span = (t1 - t0) / 864e5, ticks = 6;
+    for (let k = 0; k <= ticks; k++) {
+      const v = t0 + (t1 - t0) * k / ticks, d = new Date(v).toISOString();
+      g += `<text x="${x(v)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === ticks ? 'end' : 'middle'}">${span > 150 ? d.slice(2, 7) : d.slice(5, 10)}</text>`;
     }
-    const slot = (W - L - R) / Math.max(1, type === 'bar' ? n : n - 1);
-    labels.forEach((l, i) => {
-      const text = [l, ...series.map(s => `${s.name} ${format(s.values[i])}`)].join('\n');
-      g += `<rect x="${x(i) - slot / 2}" y="${T}" width="${slot}" height="${H - T - B}" fill="transparent" data-tip="${esc(text)}"/>`;
+    if (split) { const sx = x(Date.parse(split + 'T00:00:00Z')); if (sx > L && sx < W - R) g += `<line x1="${sx}" x2="${sx}" y1="${T}" y2="${H - B}" stroke="#55626f" stroke-dasharray="3 3"/><text x="${sx + 4}" y="${T + 10}" text-anchor="start">每日 →</text>`; }
+    refs.forEach(r => { if (r.value > min && r.value < max) g += `<line x1="${L}" x2="${W - R}" y1="${y(r.value)}" y2="${y(r.value)}" stroke="${r.color || '#fbbf24'}" stroke-dasharray="5 4"/><text x="${W - R - 4}" y="${y(r.value) - 4}" text-anchor="end" style="fill:${r.color || '#fbbf24'}">${esc(r.label)}</text>`; });
+    series.forEach(s => {
+      let d = '', pen = false, first = null, lastX = null;
+      s.values.forEach((v, i) => { if (fin(v)) { d += `${pen ? 'L' : 'M'}${x(t[i]).toFixed(1)},${y(v).toFixed(1)}`; if (first === null) first = x(t[i]); lastX = x(t[i]); pen = true; } else pen = false; });
+      if (area && d) g += `<path d="${d}L${lastX},${y(0)}L${first},${y(0)}Z" fill="${s.color}" fill-opacity=".25"/>`;
+      g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="1.8"/>`;
+      s.values.forEach((v, i) => { if (fin(v) && (dates.length < 40 || i === dates.length - 1)) g += `<circle cx="${x(t[i])}" cy="${y(v)}" r="2.4" fill="${s.color}"/>`; });
+    });
+    dates.forEach((d, i) => {
+      const a = i ? (x(t[i - 1]) + x(t[i])) / 2 : L, b = i < dates.length - 1 ? (x(t[i]) + x(t[i + 1])) / 2 : W - R;
+      const text = [d, ...series.map(s => `${s.name} ${format(s.values[i])}`)].join('\n');
+      g += `<rect x="${a}" y="${T}" width="${Math.max(1, b - a)}" height="${H - T - B}" fill="transparent" data-tip="${esc(text)}"/>`;
     });
     return (series.length > 1 ? legend(series) : '') + `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}</svg>`;
   }
@@ -92,5 +86,5 @@ const UI = (() => {
     tip.style.top = e.clientY + 14 + 'px';
   });
 
-  return { esc, fin, money, wan, pct, sign, signed, chart, form, COLORS };
+  return { esc, fin, money, wan, pct, sign, signed, tchart, form, COLORS };
 })();

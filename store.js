@@ -37,23 +37,26 @@ const Store = (() => {
     if (!res.ok) throw new Error(`GitHub 回應 ${res.status}`);
     return res;
   }
+  // 讀取一個 JSON 檔;檔案不存在且 optional 時回傳 null
+  async function getJson(cfg, path, optional = false) {
+    let meta;
+    try { meta = await (await api(cfg, '/contents/' + path)).json(); }
+    catch (e) { if (optional && /找不到/.test(e.message)) return { json: null, sha: null }; throw e; }
+    const raw = meta.content ? dec.decode(unb64(meta.content))
+      : await (await api(cfg, '/contents/' + path, { accept: 'application/vnd.github.raw+json' })).text();
+    return { json: JSON.parse(raw), sha: meta.sha };
+  }
   async function load(cfg) {
     // 私人 repo 絕不能是 public,先檢查
     const repo = await (await api(cfg, '')).json();
     if (!repo.private) throw new Error('資料 repo 目前是 Public!請先到 GitHub 改成 Private');
-    const meta = await (await api(cfg, '/contents/data.json')).json();
-    const raw = meta.content ? dec.decode(unb64(meta.content))
-      : await (await api(cfg, '/contents/data.json', { accept: 'application/vnd.github.raw+json' })).text();
-    return { data: JSON.parse(raw), sha: meta.sha };
+    const [d, y] = await Promise.all([getJson(cfg, 'data.json'), getJson(cfg, 'daily.json', true)]);
+    return { data: d.json, sha: d.sha, daily: y.json || { points: [] } };
   }
   async function save(cfg, data, sha) {
-    const body = { message: `update data ${data.updatedAt}`, sha, content: b64(enc.encode(JSON.stringify(data, null, 1))) };
+    const body = { message: `update positions ${data.updatedAt}`, sha, content: b64(enc.encode(JSON.stringify(data, null, 1))) };
     const res = await (await api(cfg, '/contents/data.json', { method: 'PUT', body: JSON.stringify(body) })).json();
     return res.content.sha;
   }
-  async function downloadExcel(cfg) {
-    const res = await api(cfg, '/contents/' + encodeURIComponent('資產紀錄.xlsx'), { accept: 'application/vnd.github.raw+json' });
-    return res.blob();
-  }
-  return { saveConfig, openConfig, hasConfig, forget, load, save, downloadExcel };
+  return { saveConfig, openConfig, hasConfig, forget, load, save };
 })();

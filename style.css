@@ -23,6 +23,7 @@ nav button.on{color:var(--text);border-bottom-color:var(--accent)}
 .kpi{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:14px 16px;min-width:0}
 .kpi label{display:block;font-size:12px;color:var(--text2)}
 .kpi b{display:block;font:600 24px var(--mono);margin:2px 0}
+.kpis.four{grid-template-columns:repeat(4,1fr)}.four .kpi b{font-size:21px}
 .kpis.compact{gap:8px;margin:0}.compact .kpi{padding:10px}.compact .kpi b{font-size:18px}
 .kpi span{font:12px var(--mono);color:var(--text3)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -62,5 +63,5 @@ svg text{font:11px var(--mono);fill:var(--text3)}
 .warn{border:1px solid var(--amber-dim);color:var(--amber);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:13px}
 #tip{position:fixed;pointer-events:none;background:#000d;border:1px solid var(--border);border-radius:5px;padding:5px 9px;font:12px var(--mono);white-space:pre;display:none;z-index:9}
 footer{color:var(--text3);font-size:12px;padding-top:24px;padding-bottom:40px}
-@media(max-width:900px){.two{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.two{grid-template-columns:1fr}.kpis,.kpis.four{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.wrap{padding:0 14px}.handle,.brand{display:none}.kpi b{font-size:18px}.panel{padding:14px}.bar{grid-template-columns:96px 1fr 104px}.form{grid-template-columns:1fr 1fr}input,select{font-size:16px}}
