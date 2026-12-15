@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- 安全設定:只允許本站程式,資料只能送到 GitHub API -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.github.com; form-action 'none'; base-uri 'none'">
+<title>資產紀錄｜Yung's Journey to FIRE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="https://leveragevolatilitylife.github.io/">Yung's Journey to FIRE</a>
+  <div class="top-right">
+    <span id="status" class="mono muted"></span>
+    <button id="saveBtn" class="btn primary" hidden>儲存</button>
+    <button id="lockBtn" class="btn" hidden>鎖定</button>
+    <span class="mono muted handle">@leverage_volatility_life</span>
+  </div>
+</header>
+<main class="wrap">
+  <section id="gate"></section>
+  <section id="app" hidden>
+    <div class="eyebrow">PRIVATE · ASSET LEDGER</div>
+    <h1>資產紀錄</h1>
+    <nav id="tabs"></nav>
+    <div id="view"></div>
+  </section>
+</main>
+<footer class="wrap">本網站與所連結頁面之內容僅為個人資料整理與策略追蹤工具,不構成任何投資建議。</footer>
+<div id="tip"></div>
+<dialog id="dlg"></dialog>
+<script src="store.js"></script>
+<script src="ui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
