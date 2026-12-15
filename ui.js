@@ -34,7 +34,7 @@ const UI = (() => {
       const v = t0 + (t1 - t0) * k / ticks, d = new Date(v).toISOString();
       g += `<text x="${x(v)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === ticks ? 'end' : 'middle'}">${span > 150 ? d.slice(2, 7) : d.slice(5, 10)}</text>`;
     }
-    if (split) { const sx = x(Date.parse(split + 'T00:00:00Z')); if (sx > L && sx < W - R) g += `<line x1="${sx}" x2="${sx}" y1="${T}" y2="${H - B}" stroke="#55626f" stroke-dasharray="3 3"/><text x="${sx + 4}" y="${T + 10}" text-anchor="start">每日 →</text>`; }
+    if (split) { const sx = x(Date.parse(split + 'T00:00:00Z')); if (sx > L && sx < W - R) g += `<line x1="${sx}" x2="${sx}" y1="${T}" y2="${H - B}" stroke="#55626f" stroke-dasharray="3 3"/>${sx > W - R - 60 ? `<text x="${sx - 4}" y="${T + 10}" text-anchor="end">← 月底 | 每日</text>` : `<text x="${sx + 4}" y="${T + 10}" text-anchor="start">每日 →</text>`}`; }
     refs.forEach(r => { if (r.value > min && r.value < max) g += `<line x1="${L}" x2="${W - R}" y1="${y(r.value)}" y2="${y(r.value)}" stroke="${r.color || '#fbbf24'}" stroke-dasharray="5 4"/><text x="${W - R - 4}" y="${y(r.value) - 4}" text-anchor="end" style="fill:${r.color || '#fbbf24'}">${esc(r.label)}</text>`; });
     series.forEach(s => {
       let d = '', pen = false, first = null, lastX = null;

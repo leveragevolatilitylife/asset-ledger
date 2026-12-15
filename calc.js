@@ -2,7 +2,7 @@
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Calc = factory();
-})(this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const fin = n => typeof n === 'number' && isFinite(n);
   const sum = (a, f) => a.reduce((s, x) => s + (f(x) || 0), 0);
   const round = (n, d = 0) => fin(n) ? Math.round(n * 10 ** d) / 10 ** d : null;
