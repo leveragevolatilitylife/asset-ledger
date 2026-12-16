@@ -14,7 +14,7 @@
 
   /* ---------- 資產曲線 ---------- */
   function curve() {
-    const all = Calc.series(data.monthly, daily.points);
+    const all = Calc.series(data.monthly, daily.points, daily.bench);
     if (!all.length) return panel('資產曲線', '<p class="muted">尚無資料</p>');
     const L = data.liabilities, rf = (data.settings || {}).riskFree || 0;
     const m = Calc.metrics(all, { riskFree: rf }), last = m.last;
@@ -45,6 +45,21 @@
       </div>
       <div class="actions" style="margin:0 0 10px">${[[90, '3 個月'], [365, '1 年'], [1095, '3 年'], [0, '全部']].map(([n, t]) => btn('range', t, n, range === n ? 'on' : '')).join('')}</div>
       ${panel('資產曲線', tchart(dates, [['淨資產(不含房貸)', 'netEx'], ['淨資產(含房貸)', 'net'], ['總資產', 'total']].map(([name, k], i) => ({ name, color: COLORS[i], values: shown.map(p => p[k]) })), { width: 1040, height: 300, split: firstDaily }))}
+      ${(() => {
+        const c = Calc.compare(all, cut, { riskFree: rf });
+        if (!c) return panel('對照 0050', '<p class="muted">這段期間的 0050 價格資料不足。</p>');
+        const row = (label, a, b, f = v => signed(v, pct), diff = true) => `<tr><td>${label}</td><td class="${diff ? sign(a) : ''}">${f(a)}</td><td class="${diff ? sign(b) : ''}">${f(b)}</td><td class="${diff && fin(a) && fin(b) ? sign(a - b) : ''}">${diff && fin(a) && fin(b) ? signed(a - b, pct) : '—'}</td></tr>`;
+        return panel(`對照 0050 <span class="muted small">基準日 ${esc(c.base)} = 100</span>`,
+          tchart(c.dates, [{ name: '淨資產(不含房貸)', color: COLORS[0], values: c.mineIdx }, { name: '0050', color: COLORS[1], values: c.benchIdx }],
+            { width: 1040, height: 260, format: v => fin(v) ? v.toFixed(0) : '—', refs: [{ value: 100, label: '基準 100', color: '#55626f' }], split: firstDaily })
+          + table(['', '個人', '0050', '差距'], [
+            row('區間報酬', c.period.mine, c.period.bench),
+            row('MTD', c.mine.mtd, c.bench.mtd), row('YTD', c.mine.ytd, c.bench.ytd),
+            row('目前回撤 DD', c.mine.dd, c.bench.dd, v => pct(v)), row('最大回撤 MDD', c.mine.mdd.value, c.bench.mdd.value, v => pct(v)),
+            row('年化標準差', c.mine.vol, c.bench.vol, v => pct(v), false),
+            row('Sharpe', c.mine.sharpe, c.bench.sharpe, v => fin(v) ? v.toFixed(2) : '—', false)])
+          + `<p class="note">0050 用月底與每日收盤價(已調整分割、不含配息,會略為低估 0050 的總報酬);個人曲線含薪資存入等資金進出。表中指標只用兩者都有資料的時點計算(${esc(c.mine.basis)})。</p>`);
+      })()}
       <div class="two">
         ${panel('回撤(淨資產不含房貸)', tchart(dates, [{ name: '回撤', color: '#34d399', values: shown.map(p => ddMap[p.date]) }], { format: v => pct(v), area: true, max: 0, split: firstDaily }))}
         ${panel('槓桿比', tchart(dates, [{ name: '槓桿比', color: COLORS[0], values: shown.map(p => p.leverage) }], { format: v => fin(v) ? v.toFixed(2) + 'x' : '—', split: firstDaily }))}

@@ -42,6 +42,7 @@
       date, cash: round(cash), tw: round(tw), us: round(us), total: round(total), debt: round(debt),
       net: round(total - debt), netEx: round(netEx), leverage: netEx > 0 ? round(total / netEx, 4) : null,
       pledgeRatio: loan && fin(collateral) ? round(collateral / loan, 4) : null,
+      bench0050: prices && prices.tw && prices.tw.px && fin(prices.tw.px['0050']) ? prices.tw.px['0050'] : null,
       priceDates: { tw: prices && prices.tw ? prices.tw.date : null, us: prices && prices.us ? prices.us.date : null, fx: prices && prices.fx ? prices.fx.date : null },
       stale
     };
@@ -59,11 +60,29 @@
     return { date: end, kind: 'M', total, net: hasDebt ? total - debt : null, netEx: hasDebt ? netEx : null,
       leverage: hasDebt && netEx > 0 ? total / netEx : null, pledgeRatio: null };
   }
-  function series(monthly, daily) {
-    const days = (daily || []).slice().sort((a, b) => a.date.localeCompare(b.date)).map(p => Object.assign({ kind: 'D' }, p));
+  // bench:0050 月底收盤價 { 'YYYY-MM': 價格 };每日快照的 0050 價格放在 point.bench0050。結果每點多一個 bench 欄位
+  function series(monthly, daily, bench) {
+    bench = bench || {};
+    const days = (daily || []).slice().sort((a, b) => a.date.localeCompare(b.date))
+      .map(p => Object.assign({ kind: 'D' }, p, { bench: fin(p.bench0050) ? p.bench0050 : null }));
     const start = days.length ? days[0].date.slice(0, 7) : '9999-99';
-    const months = (monthly || []).filter(m => m.month < start).map(monthPoint).filter(p => fin(p.netEx));
+    const months = (monthly || []).filter(m => m.month < start)
+      .map(m => Object.assign(monthPoint(m), { bench: fin(bench[m.month]) ? bench[m.month] : null })).filter(p => fin(p.netEx));
     return months.sort((a, b) => a.date.localeCompare(b.date)).concat(days);
+  }
+
+  // 個人與 0050 對照:以 from 日期(含)之後第一個兩者都有值的點為基準 = 100
+  function compare(points, from, { riskFree = 0 } = {}) {
+    const both = points.filter(p => fin(p.netEx) && fin(p.bench));
+    const inRange = both.filter(p => p.date >= (from || ''));
+    if (inRange.length < 2) return null;
+    const b0 = inRange[0], last = inRange[inRange.length - 1];
+    const mine = metrics(both, { key: 'netEx', riskFree }), bench = metrics(both, { key: 'bench', riskFree });
+    return {
+      base: b0.date, dates: inRange.map(p => p.date),
+      mineIdx: inRange.map(p => p.netEx / b0.netEx * 100), benchIdx: inRange.map(p => p.bench / b0.bench * 100),
+      period: { mine: last.netEx / b0.netEx - 1, bench: last.bench / b0.bench - 1 }, mine, bench
+    };
   }
 
   /* ---------- 指標(以 key 欄位計算,預設淨資產不含房貸) ---------- */
@@ -108,5 +127,5 @@
     };
   }
 
-  return { snapshot, series, metrics, monthPoint, fin };
+  return { snapshot, series, metrics, compare, monthPoint, fin };
 });
