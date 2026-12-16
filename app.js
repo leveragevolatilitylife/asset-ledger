@@ -49,7 +49,7 @@
         const c = Calc.compare(all, cut, { riskFree: rf });
         if (!c) return panel('對照 0050', '<p class="muted">這段期間的 0050 價格資料不足。</p>');
         const row = (label, a, b, f = v => signed(v, pct), diff = true) => `<tr><td>${label}</td><td class="${diff ? sign(a) : ''}">${f(a)}</td><td class="${diff ? sign(b) : ''}">${f(b)}</td><td class="${diff && fin(a) && fin(b) ? sign(a - b) : ''}">${diff && fin(a) && fin(b) ? signed(a - b, pct) : '—'}</td></tr>`;
-        return panel(`對照 0050 <span class="muted small">基準日 ${esc(c.base)} = 100</span>`,
+        return panel(`對照 0050 <span class="muted small">基準日 ${esc(c.base)} = 100 · 截至 ${esc(c.dates[c.dates.length - 1])}</span>`,
           tchart(c.dates, [{ name: '淨資產(不含房貸)', color: COLORS[0], values: c.mineIdx }, { name: '0050', color: COLORS[1], values: c.benchIdx }],
             { width: 1040, height: 260, format: v => fin(v) ? v.toFixed(0) : '—', refs: [{ value: 100, label: '基準 100', color: '#55626f' }], split: firstDaily })
           + table(['', '個人', '0050', '差距'], [
